@@ -1,0 +1,29 @@
+# Hostinger (LiteSpeed) version of vercel.json: single-page routing, security headers, caching.
+Options -Indexes
+DirectoryIndex index.html
+
+AddType application/wasm .wasm
+AddType text/javascript .js .mjs
+AddType application/manifest+json .webmanifest
+
+RewriteEngine On
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^ /index.html [L]
+
+<IfModule mod_headers.c>
+  Header set X-Content-Type-Options "nosniff"
+  Header set Referrer-Policy "strict-origin-when-cross-origin"
+  Header set Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()"
+  Header set Cross-Origin-Opener-Policy "same-origin-allow-popups"
+  Header set Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+
+  # Pages are revalidated every time, so a CDN never keeps an old page that asks for files a new build removed.
+  Header set Cache-Control "public, max-age=0, must-revalidate"
+  SetEnvIf Request_URI "^/assets/" CACHE_FOREVER
+  SetEnvIf Request_URI "^/pdfjs/" CACHE_DAY
+  SetEnvIf Request_URI "^/(icons|og)/" CACHE_WEEK
+  Header set Cache-Control "public, max-age=31536000, immutable" env=CACHE_FOREVER
+  Header set Cache-Control "public, max-age=86400, stale-while-revalidate=604800" env=CACHE_DAY
+  Header set Cache-Control "public, max-age=604800" env=CACHE_WEEK
+</IfModule>
